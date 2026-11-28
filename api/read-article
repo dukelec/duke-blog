@@ -3,15 +3,15 @@
 # Software License Agreement (MIT License)
 # Author: Duke Fong <d@d-l.io>
 
-import cgi, sys, os, json
+import sys, os, json
+from urllib.parse import parse_qsl
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from conf.gconf import gconf
 
 if len(sys.argv) == 1:
     print('Content-Type: application/json; charset=utf-8\n')
 
-    form = cgi.FieldStorage()
-    url = form.getvalue('url')
+    url = dict(parse_qsl(os.environ.get('QUERY_STRING', ''))).get('url')
 else:
     url = sys.argv[1]
 
