@@ -3,7 +3,7 @@
 # Software License Agreement (MIT License)
 # Author: Duke Fong <d@d-l.io>
 
-import cgi, sys, os, json
+import sys, os, json
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from conf.gconf import gconf
 from sub import captcha

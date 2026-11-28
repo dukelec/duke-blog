@@ -3,9 +3,10 @@
 # Software License Agreement (MIT License)
 # Author: Duke Fong <d@d-l.io>
 
-import cgi, sys, os, json, time, filelock, shutil
+import sys, os, json, time, filelock, shutil
 from datetime import datetime
 from hashlib import sha1
+from urllib.parse import parse_qsl
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from conf.gconf import gconf
 from sub import session
@@ -20,18 +21,12 @@ print('Content-Type: application/json; charset=utf-8\n')
 #data = sys.stdin.read()
 data = sys.stdin.read(int(os.environ.get('CONTENT_LENGTH', 0)))
 
-if data:
-    class Form(dict):
-        pass
-    form = Form(json.loads(data))
-    form.getvalue = form.get
-else:
-    form = cgi.FieldStorage()
+form = json.loads(data) if data else dict(parse_qsl(os.environ.get('QUERY_STRING', '')))
 
-cmd = form.getvalue('cmd') # new, notify on/off, # del
-url = form.getvalue('url')
-email = form.getvalue('email').lower()
-sid = form.getvalue('sid')
+cmd = form.get('cmd') # new, notify on/off, # del
+url = form.get('url')
+email = form.get('email').lower()
+sid = form.get('sid')
 
 if not url or not email:
     print('{"error": "Must input url and email!"}')
@@ -41,21 +36,21 @@ if sid and not session.verify(email, sid):
     sid = None
 
 if gconf['comment']['captcha'] == True:
-    if not captcha.verify(form.getvalue('captcha_id'), form.getvalue('captcha_code')):
+    if not captcha.verify(form.get('captcha_id'), form.get('captcha_code')):
         print('{"error": "Wrong captcha!"}')
         exit(-1)
 
 if cmd == 'new':
-    body = form.getvalue('body')
+    body = form.get('body')
     comment = {}
     comment['date'] = datetime.datetime.now().astimezone().isoformat(sep='T', timespec='seconds')
     comment['m_cipher'] = encrypt(email)
     comment['m_show'] = mask_email(email)
     comment['m_hash'] = sha1(bytes(email, encoding="utf-8")).hexdigest()
     comment['notify'] = True
-    comment['name'] = form.getvalue('name')
-    comment['site'] = form.getvalue('site')
-    comment['reply_to'] = form.getvalue('reply_to') # None or e.g.: '2.1'
+    comment['name'] = form.get('name')
+    comment['site'] = form.get('site')
+    comment['reply_to'] = form.get('reply_to') # None or e.g.: '2.1'
 
     if not comment['name'] or not body:
         print('{"error": "Must input name and body!"}')
@@ -112,7 +107,7 @@ if cmd == 'new':
 
 
 elif cmd == 'set_notify':
-    val = form.getvalue('val')
+    val = form.get('val')
 
     article_dir = '../articles/' + url
     comment_dir = article_dir + '/_comments/' + val[0]
@@ -138,7 +133,7 @@ elif cmd == 'set_notify':
 
 
 elif cmd == 'delete':
-    cid = form.getvalue('cid')
+    cid = form.get('cid')
 
     article_dir = '../articles/' + url
     comment_dir = article_dir + '/_comments/' + cid
